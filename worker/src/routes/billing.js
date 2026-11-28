@@ -1,5 +1,6 @@
 import { parseCookies } from "../utils/cookies.js";
 import { verifyJWT } from "../utils/jwt.js";
+import { applyPromo, isBlackFriday, BLACK_FRIDAY } from "../utils/blackFridayServeur.js";
 
 /* ============================ À PERSONNALISER ============================ */
 
@@ -120,6 +121,7 @@ function parseDb(s, endOfDay = false) {
 }
 
 const toDb = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+const fmtXof = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
 const toIso = (ms) => (ms === null || ms === undefined ? null : new Date(ms).toISOString());
 
 function subscriptionState(user, now = Date.now()) {
@@ -307,7 +309,7 @@ export async function checkLearners(request, env, formationId) {
 
 /* Journal des paiements d'abonnement (pour le tableau de bord admin) */
 let ledgerReady = false;
-async function logPayment(env, userId, email, planKey, nowMs) {
+async function logPayment(env, userId, email, planKey, nowMs, paidXof = null) {
   try {
     if (!ledgerReady) {
       await env.DB.prepare(
@@ -320,14 +322,21 @@ async function logPayment(env, userId, email, planKey, nowMs) {
     await env.DB.prepare(
       "INSERT INTO plan_payments (id, user_id, email, plan, amount_xof, created_at) VALUES (?, ?, ?, ?, ?, ?)"
     )
-      .bind(crypto.randomUUID(), userId, email, planKey, PLANS[planKey].price_xof, toDb(nowMs))
+      .bind(
+        crypto.randomUUID(),
+        userId,
+        email,
+        planKey,
+        Number.isFinite(paidXof) && paidXof > 0 ? Math.round(paidXof) : PLANS[planKey].price_xof,
+        toDb(nowMs)
+      )
       .run();
   } catch (err) {
     console.error("Journal de paiement non enregistré", err.message);
   }
 }
 
-export async function activatePlan(env, email, planKey) {
+export async function activatePlan(env, email, planKey, paidXof = null) {
   if (!PLANS[planKey] || planKey === "free") throw new Error("Plan invalide.");
 
   const user = await env.DB.prepare(
@@ -358,7 +367,7 @@ export async function activatePlan(env, email, planKey) {
     .bind(planKey, toDb(startMs), toDb(untilMs), user.id)
     .run();
 
-  await logPayment(env, user.id, String(email || "").toLowerCase(), planKey, now);
+  await logPayment(env, user.id, String(email || "").toLowerCase(), planKey, now, paidXof);
 
   return { plan: planKey, started_at: toIso(startMs), until: toIso(untilMs) };
 }
@@ -406,13 +415,26 @@ export async function handleBilling(request, env) {
     features: planDef(state.planKey).features,
     usage,
     reset_at: toIso(period.resetAtMs),
-    plans: Object.entries(PLANS).map(([key, p]) => ({
-      key,
-      name: p.name,
-      price_text: p.price_text,
-      limits: p.limits,
-      features: p.features,
-    })),
+    plans: Object.entries(PLANS).map(([key, p]) => {
+      // Black Friday : prix du moment (promo ou normal), calculé ici pour que l'écran montre exactement ce qui sera facturé
+      const pr = applyPromo(p.price_xof, now);
+      return {
+        key,
+        name: p.name,
+        price_text: pr.promo ? `${fmtXof(pr.amount)} FCFA / mois` : p.price_text,
+        old_price_text: pr.promo ? p.price_text : null,
+        price_xof: pr.amount,
+        promo: pr.promo,
+        promo_percent: pr.promo ? BLACK_FRIDAY.percent : 0,
+        limits: p.limits,
+        features: p.features,
+      };
+    }),
+    promo: {
+      active: isBlackFriday(now),
+      percent: BLACK_FRIDAY.percent,
+      ends_at: toIso(BLACK_FRIDAY.end),
+    },
     contact: CONTACT,
   });
     }
