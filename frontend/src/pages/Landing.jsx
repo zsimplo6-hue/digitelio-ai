@@ -4,6 +4,7 @@ import Footer from "../components/Footer.jsx";
 import heroPoster from "../utils/heroPoster.js";
 import BlackFridayPopup from "../components/BlackFridayPopup.jsx";
 import BlackFridayCard from "../components/BlackFridayCard.jsx";
+import BlackFridayHero from "../components/BlackFridayHero.jsx";
 import { fmtFcfa, priceFor, useBlackFriday } from "../utils/blackFridaySite.js";
 
 const categories = [
@@ -241,6 +242,9 @@ export default function Landing() {
       <Navbar />
       <BlackFridayPopup to="/signup" storageKey="digitelio_bf2026_home" />
 
+      {/* Grand bandeau Black Friday tout en haut (disparaît seul le 1er janvier 2027 à 00h00) */}
+      <BlackFridayHero ctaHref="/signup" />
+
       {/* HERO */}
       <section className="relative overflow-hidden bg-digi-gradient-radial">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 md:grid-cols-2 md:py-28">
@@ -331,7 +335,7 @@ export default function Landing() {
           Commencez gratuitement, évoluez quand vous êtes prêt.
         </p>
 
-        <BlackFridayCard />
+        <BlackFridayCard poster={false} />
 
         <div className="dg-grid">
           {plans.map((p) => (

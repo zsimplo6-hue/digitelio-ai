@@ -373,7 +373,7 @@ export default function Subscriptions() {
               )}
 
               {/* Black Friday */}
-              {data.promo?.active && <BlackFridayCard />}
+              {data.promo?.active && <BlackFridayCard onCta={goToPlans} />}
 
               {/* Plans */}
               <div id="sb-plans" className="sb-label" style={{ marginTop: "2.4rem" }}>Choisissez votre plan</div>
