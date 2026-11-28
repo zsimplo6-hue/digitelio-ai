@@ -40,4 +40,19 @@ export function useBlackFriday(tickMs = 15000, live = false) {
     return () => clearInterval(id);
   }, [tickMs, live]);
   return { active: isBlackFriday(now), now, msLeft: Math.max(0, BLACK_FRIDAY.end - now) };
-    }
+}
+
+/* Charge l'affiche (fichier lourd) à la demande, une seule fois : le reste du site n'est pas alourdi */
+export function useBlackFridayPoster() {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let alive = true;
+    import("./blackFridayPoster.js")
+      .then((m) => alive && setSrc(m.default))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return src;
+}
