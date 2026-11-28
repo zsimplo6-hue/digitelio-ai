@@ -1,6 +1,7 @@
 import { parseCookies } from "../utils/cookies.js";
 import { verifyJWT } from "../utils/jwt.js";
 import { PLANS, activatePlan } from "./billing.js";
+import { applyPromo, BLACK_FRIDAY } from "../utils/blackFridayServeur.js";
 import { paymentMatches } from "../utils/payment_match.js";
 import { reconcilePendingSales, handleSaspayProductWebhook } from "./shop_payments.js";
 
@@ -131,7 +132,8 @@ export async function checkPayment(env, p, knownTxId = null) {
   }
 
   try {
-    await activatePlan(env, user.email, p.plan);
+    // On enregistre le montant réellement payé (prix Black Friday inclus), pas le prix catalogue
+    await activatePlan(env, user.email, p.plan, Number(p.amount));
     await env.DB.prepare("UPDATE payments SET status = 'ACTIVATED' WHERE id = ?").bind(p.id).run();
     return "ACTIVATED";
   } catch (err) {
@@ -172,6 +174,10 @@ export async function handleCreateCheckout(request, env) {
     return json({ error: "Plan invalide." }, 400);
   }
 
+  // Black Friday : le serveur décide du prix (jamais le navigateur). Après le 1er janvier 2027 à 00h00, le prix normal revient seul.
+  const promo = applyPromo(amount);
+  amount = promo.amount;
+
   const user = await env.DB.prepare("SELECT email, full_name FROM users WHERE id = ?")
     .bind(auth.sub)
     .first();
@@ -205,7 +211,7 @@ export async function handleCreateCheckout(request, env) {
   const res = await saspay(env, "POST", "/checkout-sessions", {
     amount: amount.toFixed(2),
     currency: "XOF",
-    description: `Abonnement Digitelio AI ${PLANS[plan].name}`,
+    description: `Abonnement Digitelio AI ${PLANS[plan].name}${promo.promo ? ` (Black Friday -${BLACK_FRIDAY.percent} %)` : ""}`,
     customer_email: user.email,
     customer_name: user.full_name || user.email,
     return_url: `${appUrl}${returnPath}?paiement=${paymentId}`,
