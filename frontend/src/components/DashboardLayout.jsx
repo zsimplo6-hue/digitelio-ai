@@ -5,6 +5,7 @@ import ThemeToggle from "./ThemeToggle.jsx";
 import Sidebar from "./Sidebar.jsx";
 import Logo from "./Logo.jsx";
 import AffiliateCelebration from "./AffiliateCelebration.jsx";
+import BlackFridayPopup from "./BlackFridayPopup.jsx";
 
 export default function DashboardLayout({ title, children }) {
   const { user, logout } = useAuth();
@@ -82,6 +83,11 @@ export default function DashboardLayout({ title, children }) {
 
       {/* Notification de félicitations quand une récompense d'affiliation vient d'être accordée */}
       <AffiliateCelebration />
+
+      {/* Black Friday : fenêtre animée à l'arrivée (pas sur la page Abonnements, où l'offre est déjà affichée) */}
+      {location.pathname !== "/dashboard/abonnements" && (
+        <BlackFridayPopup to="/dashboard/abonnements" storageKey="digitelio_bf2026_dash" />
+      )}
     </div>
   );
 }
