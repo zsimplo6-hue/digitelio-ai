@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout.jsx";
 import PageHero from "../components/ui/PageHero.jsx";
+import BlackFridayCard from "../components/BlackFridayCard.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8787";
 
@@ -371,6 +372,9 @@ export default function Subscriptions() {
                 </div>
               )}
 
+              {/* Black Friday */}
+              {data.promo?.active && <BlackFridayCard />}
+
               {/* Plans */}
               <div id="sb-plans" className="sb-label" style={{ marginTop: "2.4rem" }}>Choisissez votre plan</div>
               <div className="sb-plans">
@@ -381,6 +385,7 @@ export default function Subscriptions() {
                   const renew = active && p.key === data.plan;
                   const featured = p.key === "pro";
                   const { amount, unit } = splitPrice(p.price_text);
+                  const old = p.promo && p.old_price_text ? splitPrice(p.old_price_text) : null;
                   const busy = paying === p.key;
 
                   let btn;
@@ -432,6 +437,12 @@ export default function Subscriptions() {
                         <div className="sb-plan-name">{p.name}</div>
                         {isCurrent && <span className="sb-current-tag">Votre plan</span>}
                       </div>
+                      {old && (
+                        <div className="sb-old-row">
+                          <span className="sb-old">{old.amount} {old.unit}</span>
+                          <span className="sb-off">-{p.promo_percent} %</span>
+                        </div>
+                      )}
                       <div className="sb-plan-price">
                         <span className="sb-price-n">{amount}</span>
                         {unit && <span className="sb-price-u">{unit}</span>}
@@ -461,6 +472,7 @@ export default function Subscriptions() {
                 du paiement et ne se renouvelle pas automatiquement : renouvelez-le quand vous le
                 souhaitez. Le renouvellement du même plan ajoute 30 jours à votre échéance ; un
                 changement de plan repart pour 30 jours.
+                {data.promo?.active && " Offre Black Friday valable jusqu'au 31 décembre 2026 à minuit : le tarif normal reprend ensuite."}
                 {contact.whatsapp && (
                   <>
                     {" "}
@@ -589,6 +601,13 @@ export default function Subscriptions() {
           font-size: 0.68rem; font-weight: 800; padding: 0.2rem 0.7rem; border-radius: 999px; color: #fff;
           background: linear-gradient(120deg,#16a34a,#22c55e);
         }
+        .sb-old-row { margin-top: 0.7rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .sb-old { font-size: 1rem; font-weight: 600; opacity: 0.6; text-decoration: line-through; }
+        .sb-off {
+          padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #fff;
+          background: linear-gradient(90deg,#ef4444,#f97316); animation: sb-pulse 1.8s ease-in-out infinite;
+        }
+        .sb-old-row + .sb-plan-price { margin-top: 0.2rem; }
         .sb-plan-price { margin: 0.7rem 0 1.1rem; display: flex; align-items: baseline; flex-wrap: wrap; }
         .sb-price-n {
           font-size: 2.3rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1;

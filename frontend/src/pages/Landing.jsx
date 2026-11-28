@@ -1,9 +1,10 @@
 import { useState } from "react";
 import Navbar from "../components/Navbar.jsx";
 import Footer from "../components/Footer.jsx";
-import { Link } from "react-router-dom";
-import { SUPPORT_EMAIL, mailTo } from "../data/support.js";
 import heroPoster from "../utils/heroPoster.js";
+import BlackFridayPopup from "../components/BlackFridayPopup.jsx";
+import BlackFridayCard from "../components/BlackFridayCard.jsx";
+import { fmtFcfa, priceFor, useBlackFriday } from "../utils/blackFridaySite.js";
 
 const categories = [
   { icon: "📚", title: "eBooks", desc: "Rédigez des eBooks professionnels, chapitre par chapitre" },
@@ -173,6 +174,11 @@ const pricingCss = `
 .dg-biz{border-color:rgba(212,175,55,.6);background:linear-gradient(160deg,#fff,#FBF5E0)}
 .dg-badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;font-size:.75rem;font-weight:700;color:#fff;white-space:nowrap;background:linear-gradient(90deg,var(--dg-blue),var(--dg-violet))}
 .dg-name{font-size:1.15rem;font-weight:700;margin:0 0 6px}
+.dg-bf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.dg-old{font-size:1.05rem;font-weight:600;color:var(--dg-muted);text-decoration:line-through}
+.dg-off{padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:800;color:#fff;background:linear-gradient(90deg,#EF4444,#F97316);animation:dg-pulse 1.8s ease-in-out infinite}
+@keyframes dg-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.dg-off{animation:none}}
 .dg-price{font-size:2.7rem;font-weight:800;line-height:1.1;margin:0}
 .dg-pro .dg-price{background:linear-gradient(90deg,var(--dg-blue),var(--dg-violet));-webkit-background-clip:text;background-clip:text;color:transparent}
 .dg-biz .dg-price{background:linear-gradient(90deg,#C9A227,#F0D97A);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -221,6 +227,7 @@ const pricingCss = `
 `;
 
 export default function Landing() {
+  const bf = useBlackFriday();
   const handleDemoClick = (e) => {
     e.preventDefault();
     document.querySelector("#apercu")?.scrollIntoView({
@@ -232,6 +239,7 @@ export default function Landing() {
   return (
     <div id="accueil" className="min-h-screen bg-white dark:bg-digi-navy">
       <Navbar />
+      <BlackFridayPopup to="/signup" storageKey="digitelio_bf2026_home" />
 
       {/* HERO */}
       <section className="relative overflow-hidden bg-digi-gradient-radial">
@@ -323,12 +331,29 @@ export default function Landing() {
           Commencez gratuitement, évoluez quand vous êtes prêt.
         </p>
 
+        <BlackFridayCard />
+
         <div className="dg-grid">
           {plans.map((p) => (
             <div key={p.name} className={`dg-card dg-${p.tone}`}>
               {p.featured && <span className="dg-badge">✦ Populaire</span>}
               <h3 className="dg-name">{p.name}</h3>
-              <p className="dg-price">{p.price}</p>
+              {bf.active && (p.tone === "pro" || p.tone === "biz") ? (
+                (() => {
+                  const pr = priceFor(p.tone === "biz" ? "business" : "pro", bf.now);
+                  return (
+                    <>
+                      <div className="dg-bf">
+                        <span className="dg-old">{fmtFcfa(pr.base)} FCFA</span>
+                        <span className="dg-off">-{pr.percent} %</span>
+                      </div>
+                      <p className="dg-price">{fmtFcfa(pr.amount)}</p>
+                    </>
+                  );
+                })()
+              ) : (
+                <p className="dg-price">{p.price}</p>
+              )}
               <span className="dg-unit">{p.unit}</span>
 
               <ul className="dg-list">
@@ -430,47 +455,6 @@ export default function Landing() {
               régulière en arabe : relisez bien le texte avant de le diffuser.
             </p>
           </details>
-        </div>
-        <p className="mt-6 text-center">
-          <Link to="/faq" className="font-semibold text-digi-blue hover:underline">
-            Voir toutes les questions →
-          </Link>
-        </p>
-      </section>
-
-      {/* AIDE ET SUPPORT */}
-      <section id="aide" className="mx-auto max-w-7xl px-6 pb-16">
-        <div className="sp-home">
-          <div className="sp-home__head">
-            <span className="sp-home__kicker">Aide et support</span>
-            <h2>Une question ? Nous sommes là pour vous aider.</h2>
-            <p>
-              Consultez la FAQ, parcourez le centre d'aide ou écrivez-nous directement : nous répondons
-              à chaque message.
-            </p>
-          </div>
-          <div className="sp-home__grid">
-            <Link to="/faq" className="sp-home__card">
-              <span>❓</span>
-              <b>FAQ</b>
-              <small>Les réponses aux questions les plus fréquentes.</small>
-            </Link>
-            <Link to="/aide" className="sp-home__card">
-              <span>🛟</span>
-              <b>Centre d'aide</b>
-              <small>Guides par thème et recherche rapide.</small>
-            </Link>
-            <a href={mailTo("Support Digitelio AI")} className="sp-home__card">
-              <span>✉️</span>
-              <b>Nous écrire</b>
-              <small className="break-all">{SUPPORT_EMAIL}</small>
-            </a>
-            <Link to="/conditions" className="sp-home__card">
-              <span>📜</span>
-              <b>Conditions d'utilisation</b>
-              <small>Vos droits et nos engagements.</small>
-            </Link>
-          </div>
         </div>
       </section>
 
